@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creature Capture RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: #1a1a2e;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #os-screen {
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .desktop {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 80px);
+            grid-gap: 20px;
+            align-content: start;
+        }
+
+        .icon {
+            width: 80px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .icon:hover {
+            transform: scale(1.1);
+        }
+
+        .icon-img {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .icon-label {
+            color: white;
+            font-size: 11px;
+            text-align: center;
+            margin-top: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .taskbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #00b894, #00cec9);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #game-window {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 800px;
+            height: 600px;
+            background: #2d3436;
+            border: 3px solid #6c5ce7;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .window-header {
+            background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .window-title {
+            color: white;
+            font-weight: bold;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .window-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        .close-btn { background: #ff7675; }
+        .minimize-btn { background: #ffeaa7; }
+        .maximize-btn { background: #55efc4; }
+
+        #game-canvas {
+            width: 100%;
+            height: calc(100% - 50px);
+            background: #000;
+        }
+
+        /* Character Creation */
+        #char-creation {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #2d3436, #636e72);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 2000;
+            color: white;
+            min-width: 400px;
+        }
+
+        #char-creation h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fdcb6e;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #74b9ff;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #dfe6e9;
+            font-size: 14px;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.2);
+        }
+
+        .color-option.selected {
+            border-color: white;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #00b894, #00cec9);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Starter Selection */
+        #starter-selection {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #2d3436, #636e72);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 2000;
+            color: white;
+            text-align: center;
+        }
+
+        #starter-selection h2 {
+            margin-bottom: 20px;
+            color: #fdcb6e;
+        }
+
+        .starter-options {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .starter-card {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s, background 0.3s;
+            min-width: 150px;
+        }
+
+        .starter-card:hover {
+            transform: translateY(-10px);
+            background: rgba(255,255,255,0.2);
+        }
+
+        .starter-sprite {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        .starter-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .starter-type {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Game UI */
+        #game-ui {
+            display: none;
+        }
+
+        .battle-scene {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #87CEEB 0%, #90EE90 50%, #228B22 100%);
+        }
+
+        .creature-sprite {
+            position: absolute;
+            font-size: 80px;
+            transition: all 0.3s;
+        }
+
+        .player-creature {
+            bottom: 100px;
+            right: 100px;
+        }
+
+        .enemy-creature {
+            top: 80px;
+            left: 100px;
+        }
+
+        .health-bar {
+            position: absolute;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 10px;
+            color: white;
+            min-width: 200px;
+        }
+
+        .player-hp {
+            bottom: 20px;
+            left: 20px;
+        }
+
+        .enemy-hp {
+            top: 20px;
+            right: 20px;
+        }
+
+        .hp-bar {
+            width: 150px;
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00b894, #55efc4);
+            transition: width 0.5s;
+        }
+
+        .battle-menu {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 150px;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .menu-section {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .menu-btn {
+            background: linear-gradient(45deg, #6c5ce7, #a29bfe);
+            border: none;
+            color: white;
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: calc(50% - 10px);
+            font-weight: bold;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .message-box {
+            position: absolute;
+            bottom: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            min-width: 400px;
+            text-align: center;
+        }
+
+        /* Overworld */
+        #overworld {
+            display: none;
+            width: 100%;
+            height: 100%;
+            background: #2d3436;
+            position: relative;
+        }
+
+        .map-container {
+            width: 100%;
+            height: calc(100% - 100px);
+            background: #87CEEB;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-tile {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .grass { background: #228B22; }
+        .water { background: #4169E1; }
+        .path { background: #DEB887; }
+        .building { background: #8B4513; }
+        .healing-center { background: #FF69B4; }
+        .gym { background: #FF4500; }
+
+        .player-character {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            font-size: 30px;
+            z-index: 100;
+            transition: all 0.2s;
+        }
+
+        .bottom-ui {
+            height: 100px;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 10px;
+        }
+
+        .ui-btn {
+            background: linear-gradient(45deg, #00b894, #00cec9);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #2d3436, #636e72);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 3000;
+            color: white;
+            min-width: 300px;
+        }
+
+        .modal h3 {
+            margin-bottom: 15px;
+            color: #fdcb6e;
+        }
+
+        .modal-content {
+            margin-bottom: 20px;
+        }
+
+        .item-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .item-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: rgba(255,255,255,0.1);
+            margin: 5px 0;
+            border-radius: 5px;
+        }
+
+        .type-badge {
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .type-grass { background: #228B22; }
+        .type-fire { background: #FF4500; }
+        .type-water { background: #4169E1; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes throw {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.5) rotate(180deg); }
+            100% { transform: scale(1) rotate(360deg); }
+        }
+
+        .throw-animation {
+            animation: throw 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div id="os-screen">
+        <div class="desktop">
+            <div class="icon" onclick="openGame()">
+                <div class="icon-img">🎮</div>
+                <div class="icon-label">Creature<br>Capture</div>
+            </div>
+            <div class="icon">
+                <div class="icon-img">📁</div>
+                <div class="icon-label">Files</div>
+            </div>
+            <div class="icon">
+                <div class="icon-img">⚙️</div>
+                <div class="icon-label">Settings</div>
+            </div>
+        </div>
+        <div class="taskbar">
+            <button class="start-btn">🚀 Start</button>
+        </div>
+    </div>
+
+    <div id="game-window">
+        <div class="window-header">
+            <div class="window-title">🎮 Creature Capture RPG</div>
+            <div class="window-controls">
+                <button class="window-btn minimize-btn"></button>
+                <button class="window-btn maximize-btn"></button>
+                <button class="window-btn close-btn" onclick="closeGame()"></button>
+            </div>
+        </div>
+        <div id="game-content"></div>
+    </div>
+
+    <div id="char-creation">
+        <h2>🎨 Create Your Character</h2>
+        <div class="form-group">
+            <label>Name:</label>
+            <input type="text" id="player-name" placeholder="Enter your name" maxlength="12">
+        </div>
+        <div class="form-group">
+            <label>Gender:</label>
+            <select id="player-gender">
+                <option value="male">Male ♂</option>
+                <option value="female">Female ♀</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Hair Color:</label>
+            <div class="color-picker" id="hair-colors"></div>
+        </div>
+        <div class="form-group">
+            <label>Skin Tone:</label>
+            <div class="color-picker" id="skin-colors"></div>
+        </div>
+        <button class="btn-primary" onclick="confirmCharacter()">Continue ➡️</button>
+    </div>
+
+    <div id="starter-selection">
+        <h2>🌟 Choose Your Partner</h2>
+        <div class="starter-options">
+            <div class="starter-card" onclick="selectStarter('fire')">
+                <div class="starter-sprite" style="background: linear-gradient(45deg, #FF4500, #FFA500);">🔥</div>
+                <div class="starter-name">Flameling</div>
+                <div class="starter-type">Fire Type</div>
+            </div>
+            <div class="starter-card" onclick="selectStarter('water')">
+                <div class="starter-sprite" style="background: linear-gradient(45deg, #4169E1, #87CEEB);">💧</div>
+                <div class="starter-name">Aquadle</div>
+                <div class="starter-type">Water Type</div>
+            </div>
+            <div class="starter-card" onclick="selectStarter('grass')">
+                <div class="starter-sprite" style="background: linear-gradient(45deg, #228B22, #90EE90);">🌿</div>
+                <div class="starter-name">Leafin</div>
+                <div class="starter-type">Grass Type</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Data
+        const creatures = [
+            { id: 1, name: "Flameling", type: "fire", emoji: "🔥", hp: 40, attack: 12, defense: 8, speed: 10, catchRate: 0.3 },
+            { id: 2, name: "Aquadle", type: "water", emoji: "💧", hp: 45, attack: 10, defense: 10, speed: 9, catchRate: 0.3 },
+            { id: 3, name: "Leafin", type: "grass", emoji: "🌿", hp: 42, attack: 11, defense: 9, speed: 10, catchRate: 0.3 },
+            { id: 4, name: "Emberfox", type: "fire", emoji: "🦊", hp: 38, attack: 13, defense: 7, speed: 12, catchRate: 0.25 },
+            { id: 5, name: "Wavefin", type: "water", emoji: "🐬", hp: 48, attack: 9, defense: 11, speed: 11, catchRate: 0.25 },
+            { id: 6, name: "Vinecat", type: "grass", emoji: "🐱", hp: 40, attack: 12, defense: 8, speed: 13, catchRate: 0.25 },
+            { id: 7, name: "Blazehawk", type: "fire", emoji: "🦅", hp: 35, attack: 15, defense: 6, speed: 14, catchRate: 0.2 },
+            { id: 8, name: "Tidalcrab", type: "water", emoji: "🦀", hp: 50, attack: 11, defense: 13, speed: 7, catchRate: 0.2 },
+            { id: 9, name: "Thornboar", type: "grass", emoji: "🐗", hp: 52, attack: 12, defense: 11, speed: 8, catchRate: 0.2 },
+            { id: 10, name: "Inferno", type: "fire", emoji: "🐉", hp: 55, attack: 16, defense: 10, speed: 12, catchRate: 0.15 },
+            { id: 11, name: "Leviathan", type: "water", emoji: "🐋", hp: 65, attack: 13, defense: 14, speed: 9, catchRate: 0.15 },
+            { id: 12, name: "Treant", type: "grass", emoji: "🌳", hp: 60, attack: 12, defense: 15, speed: 7, catchRate: 0.15 },
+            { id: 13, name: "Sparkit", type: "fire", emoji: "⚡", hp: 36, attack: 14, defense: 6, speed: 15, catchRate: 0.25 },
+            { id: 14, name: "Mistral", type: "water", emoji: "💨", hp: 42, attack: 10, defense: 9, speed: 14, catchRate: 0.25 },
+            { id: 15, name: "Petalwing", type: "grass", emoji: "🦋", hp: 38, attack: 11, defense: 8, speed: 16, catchRate: 0.25 },
+            { id: 16, name: "Magmaworm", type: "fire", emoji: "🐛", hp: 46, attack: 13, defense: 10, speed: 8, catchRate: 0.2 },
+            { id: 17, name: "Coralish", type: "water", emoji: "🐠", hp: 44, attack: 10, defense: 12, speed: 10, catchRate: 0.2 },
+            { id: 18, name: "Mossling", type: "grass", emoji: "🍄", hp: 48, attack: 9, defense: 13, speed: 8, catchRate: 0.2 },
+            { id: 19, name: "Pyroclaw", type: "fire", emoji: "🦎", hp: 41, attack: 14, defense: 8, speed: 11, catchRate: 0.2 },
+            { id: 20, name: "Bubbleye", type: "water", emoji: "🐸", hp: 43, attack: 11, defense: 9, speed: 12, catchRate: 0.2 },
+            { id: 21, name: "Rootail", type: "grass", emoji: "🦊", hp: 40, attack: 12, defense: 10, speed: 11, catchRate: 0.2 },
+            { id: 22, name: "Ashenowl", type: "fire", emoji: "🦉", hp: 39, attack: 13, defense: 9, speed: 13, catchRate: 0.18 },
+            { id: 23, name: "Seaserpent", type: "water", emoji: "🐍", hp: 51, attack: 14, defense: 10, speed: 10, catchRate: 0.18 },
+            { id: 24, name: "Bramblebear", type: "grass", emoji: "🐻", hp: 58, attack: 13, defense: 12, speed: 7, catchRate: 0.18 },
+            { id: 25, name: "Volcanox", type: "fire", emoji: "👹", hp: 54, attack: 17, defense: 11, speed: 10, catchRate: 0.12 },
+            { id: 26, name: "Neptunos", type: "water", emoji: "👑", hp: 56, attack: 15, defense: 13, speed: 9, catchRate: 0.12 },
+            { id: 27, name: "Sylvanos", type: "grass", emoji: "🧚", hp: 53, attack: 14, defense: 12, speed: 11, catchRate: 0.12 },
+            { id: 28, name: "Phoenix", type: "fire", emoji: "🕊️", hp: 50, attack: 18, defense: 10, speed: 15, catchRate: 0.08 },
+            { id: 29, name: "Kraken", type: "water", emoji: "🐙", hp: 62, attack: 16, defense: 12, speed: 10, catchRate: 0.08 },
+            { id: 30, name: "Gaiatron", type: "grass", emoji: "🦕", hp: 70, attack: 15, defense: 16, speed: 6, catchRate: 0.08 }
+        ];
+
+        const gymLeaders = [
+            { name: "Burnett", type: "fire", team: [4, 7, 10], badge: "🔥" },
+            { name: "Marina", type: "water", team: [5, 8, 11], badge: "💧" },
+            { name: "Forrest", type: "grass", team: [6, 9, 12], badge: "🌿" },
+            { name: "Ignis", type: "fire", team: [13, 16, 19], badge: "⚡" },
+            { name: "Tsunami", type: "water", team: [14, 17, 20], badge: "🌊" }
+        ];
+
+        const champion = { name: "Legend", team: [28, 29, 30, 25, 26, 27], badge: "👑" };
+
+        const items = {
+            pokeball: { name: "Capture Ball", price: 200, effect: "catch" },
+            healpotion: { name: "Heal Potion", price: 100, effect: "heal", value: 20 },
+            superpotion: { name: "Super Potion", price: 250, effect: "heal", value: 50 },
+            revive: { name: "Revive", price: 500, effect: "revive" }
+        };
+
+        // Game State
+        let gameState = {
+            player: null,
+            party: [],
+            pc: [],
+            money: 3000,
+            badges: [],
+            currentMap: 'town',
+            inBattle: false,
+            battleState: null
+        };
+
+        let selectedHairColor = '#8B4513';
+        let selectedSkinColor = '#FDBF9D';
+
+        // Initialize OS
+        function initOS() {
+            const hairColors = ['#000000', '#8B4513', '#FFD700', '#FF4500', '#FFFFFF'];
+            const skinColors = ['#FDBF9D', '#E0AC69', '#8D5524', '#C68642', '#F0D5BE'];
+
+            const hairContainer = document.getElementById('hair-colors');
+            const skinContainer = document.getElementById('skin-colors');
+
+            hairColors.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'color-option';
+                div.style.background = color;
+                div.onclick = () => selectColor(div, 'hair');
+                if (color === selectedHairColor) div.classList.add('selected');
+                hairContainer.appendChild(div);
+            });
+
+            skinColors.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'color-option';
+                div.style.background = color;
+                div.onclick = () => selectColor(div, 'skin');
+                if (color === selectedSkinColor) div.classList.add('selected');
+                skinContainer.appendChild(div);
+            });
+        }
+
+        function selectColor(element, type) {
+            document.querySelectorAll(`#${type}-colors .color-option`).forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            if (type === 'hair') selectedHairColor = element.style.background;
+            else selectedSkinColor = element.style.background;
+        }
+
+        function openGame() {
+            document.getElementById('game-window').style.display = 'block';
+            document.getElementById('char-creation').style.display = 'block';
+        }
+
+        function closeGame() {
+            document.getElementById('game-window').style.display = 'none';
+            document.getElementById('char-creation').style.display = 'none';
+            document.getElementById('starter-selection').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'none';
+        }
+
+        function confirmCharacter() {
+            const name = document.getElementById('player-name').value || 'Player';
+            const gender = document.getElementById('player-gender').value;
+            
+            gameState.player = {
+                name: name,
+                gender: gender,
+                hairColor: selectedHairColor,
+                skinColor: selectedSkinColor
+            };
+
+            document.getElementById('char-creation').style.display = 'none';
+            document.getElementById('starter-selection').style.display = 'block';
+        }
+
+        function selectStarter(type) {
+            let starterId;
+            if (type === 'fire') starterId = 1;
+            else if (type === 'water') starterId = 2;
+            else starterId = 3;
+
+            const starter = creatures.find(c => c.id === starterId);
+            gameState.party.push({
+                ...starter,
+                currentHp: starter.hp,
+                level: 5,
+                exp: 0,
+                moves: getMovesForType(type)
+            });
+
+            document.getElementById('starter-selection').style.display = 'none';
+            showOverworld();
+        }
+
+        function getMovesForType(type) {
+            const moves = {
+                fire: ['Ember', 'Fire Spin'],
+                water: ['Water Gun', 'Bubble Beam'],
+                grass: ['Vine Whip', 'Razor Leaf']
+            };
+            return moves[type] || ['Tackle'];
+        }
+
+        function getTypeEffectiveness(attackerType, defenderType) {
+            const effectiveness = {
+                fire: { grass: 2, water: 0.5, fire: 1 },
+                water: { fire: 2, grass: 0.5, water: 1 },
+                grass: { water: 2, fire: 0.5, grass: 1 }
+            };
+            return effectiveness[attackerType]?.[defenderType] || 1;
+        }
+
+        function showOverworld() {
+            document.getElementById('game-content').innerHTML = `
+                <div id="overworld">
+                    <div class="map-container" id="map"></div>
+                    <div class="bottom-ui">
+                        <button class="ui-btn" onclick="showBag()">🎒 Bag</button>
+                        <button class="ui-btn" onclick="showParty()">👥 Party</button>
+                        <button class="ui-btn" onclick="showMap()">🗺️ Map</button>
+                        <button class="ui-btn" onclick="visitCenter()">🏥 Center</button>
+                        <button class="ui-btn" onclick="visitStore()">🏪 Store</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('overworld').style.display = 'block';
+            renderMap();
+        }
+
+        function renderMap() {
+            const map = document.getElementById('map');
+            map.innerHTML = '';
+            
+            // Simple town layout
+            const tiles = [
+                { x: 0, y: 0, type: 'building', emoji: '🏥', action: 'center' },
+                { x: 1, y: 0, type: 'building', emoji: '🏪', action: 'store' },
+                { x: 2, y: 0, type: 'path', emoji: '' },
+                { x: 3, y: 0, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 4, y: 0, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 0, y: 1, type: 'path', emoji: '' },
+                { x: 1, y: 1, type: 'path', emoji: '' },
+                { x: 2, y: 1, type: 'path', emoji: '' },
+                { x: 3, y: 1, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 4, y: 1, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 0, y: 2, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 1, y: 2, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 2, y: 2, type: 'building', emoji: '🏟️', action: 'gym1' },
+                { x: 3, y: 2, type: 'path', emoji: '' },
+                { x: 4, y: 2, type: 'water', emoji: '🌊' },
+                { x: 0, y: 3, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 1, y: 3, type: 'grass', emoji: '🌲', encounter: true },
+                { x: 2, y: 3, type: 'path', emoji: '' },
+                { x: 3, y: 3, type: 'water', emoji: '🌊' },
+                { x: 4, y: 3, type: 'water', emoji: '🌊' }
+            ];
+
+            tiles.forEach(tile => {
+                const div = document.createElement('div');
+                div.className = `map-tile ${tile.type}`;
+                div.style.left = tile.x * 40 + 'px';
+                div.style.top = tile.y * 40 + 'px';
+                div.textContent = tile.emoji;
+                if (tile.action) {
+                    div.style.cursor = 'pointer';
+                    div.onclick = () => handleTileAction(tile.action);
+                }
+                if (tile.encounter) {
+                    div.onclick = () => checkEncounter();
+                }
+                map.appendChild(div);
+            });
+
+            // Add player
+            const player = document.createElement('div');
+            player.className = 'player-character';
+            player.textContent = gameState.player.gender === 'male' ? '👦' : '👧';
+            player.style.left = '80px';
+            player.style.top = '40px';
+            player.id = 'player-sprite';
+            map.appendChild(player);
+
+            // Movement controls
+            document.addEventListener('keydown', handleMovement);
+        }
+
+        function handleMovement(e) {
+            const player = document.getElementById('player-sprite');
+            const currentLeft = parseInt(player.style.left);
+            const currentTop = parseInt(player.style.top);
+            let newX = currentLeft;
+            let newY = currentTop;
+
+            switch(e.key) {
+                case 'ArrowUp': newY -= 40; break;
+                case 'ArrowDown': newY += 40; break;
+                case 'ArrowLeft': newX -= 40; break;
+                case 'ArrowRight': newX += 40; break;
+            }
+
+            if (newX >= 0 && newX <= 160 && newY >= 0 && newY <= 120) {
+                player.style.left = newX + 'px';
+                player.style.top = newY + 'px';
+            }
+        }
+
+        function handleTileAction(action) {
+            if (action === 'center') visitCenter();
+            else if (action === 'store') visitStore();
+            else if (action.startsWith('gym')) challengeGym(parseInt(action.slice(3)));
+        }
+
+        function checkEncounter() {
+            if (Math.random() < 0.3) {
+                const wildCreatures = creatures.filter(c => c.id > 3 && c.id <= 21);
+                const randomCreature = wildCreatures[Math.floor(Math.random() * wildCreatures.length)];
+                startBattle(randomCreature, true);
+            }
+        }
+
+        function startBattle(enemy, isWild = false) {
+            gameState.inBattle = true;
+            const playerCreature = gameState.party[0];
+            
+            gameState.battleState = {
+                player: playerCreature,
+                enemy: { ...enemy, currentHp: enemy.hp },
+                isWild: isWild,
+                turn: 'player'
+            };
+
+            const battleHTML = `
+                <div class="battle-scene">
+                    <div class="creature-sprite enemy-creature">${getEmojiForCreature(enemy)}</div>
+                    <div class="creature-sprite player-creature">${getEmojiForCreature(playerCreature)}</div>
+                    
+                    <div class="health-bar enemy-hp">
+                        <div>${enemy.name} Lv.${enemy.level || 10}</div>
+                        <div class="hp-bar"><div class="hp-fill" style="width: 100%"></div></div>
+                    </div>
+                    
+                    <div class="health-bar player-hp">
+                        <div>${playerCreature.name} Lv.${playerCreature.level}</div>
+                        <div class="hp-bar"><div class="hp-fill" style="width: ${(playerCreature.currentHp / playerCreature.hp) * 100}%"></div></div>
+                    </div>
+                    
+                    <div class="message-box" id="battle-message">A wild ${enemy.name} appeared!</div>
+                    
+                    <div class="battle-menu">
+                        <div class="menu-section">
+                            <button class="menu-btn" onclick="battleAttack()">⚔️ Attack</button>
+                            <button class="menu-btn" onclick="battleCatch()">🎯 Capture</button>
+                            <button class="menu-btn" onclick="battleRun()">🏃 Run</button>
+                            <button class="menu-btn" onclick="battleBag()">🎒 Bag</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('game-content').innerHTML = battleHTML;
+        }
+
+        function getEmojiForCreature(creature) {
+            return creature.emoji || '👾';
+        }
+
+        function battleAttack() {
+            const state = gameState.battleState;
+            const playerMove = state.player.moves[0];
+            const effectiveness = getTypeEffectiveness(state.player.type, state.enemy.type);
+            
+            const damage = Math.floor((state.player.attack / state.enemy.defense) * 10 * effectiveness);
+            state.enemy.currentHp = Math.max(0, state.enemy.currentHp - damage);
+
+            updateBattleUI();
+            showMessage(`${state.player.name} used ${playerMove}!`);
+
+            setTimeout(() => {
+                if (effectiveness > 1) showMessage("It's super effective!");
+                else if (effectiveness < 1) showMessage("It's not very effective...");
+
+                if (state.enemy.currentHp <= 0) {
+                    winBattle();
+                } else {
+                    enemyTurn();
+                }
+            }, 1000);
+        }
+
+        function battleCatch() {
+            const state = gameState.battleState;
+            const catchChance = state.enemy.catchRate * (1 - (state.enemy.currentHp / state.enemy.hp));
+            
+            showMessage(`Throwing Capture Ball...`);
+            
+            setTimeout(() => {
+                if (Math.random() < catchChance) {
+                    showMessage(`Gotcha! ${state.enemy.name} was caught!`);
+                    setTimeout(() => {
+                        gameState.party.push({ ...state.enemy, currentHp: state.enemy.hp, level: state.enemy.level || 10, moves: getMovesForType(state.enemy.type) });
+                        endBattle();
+                    }, 1500);
+                } else {
+                    showMessage(`${state.enemy.name} broke free!`);
+                    setTimeout(() => enemyTurn(), 1000);
+                }
+            }, 1000);
+        }
+
+        function battleRun() {
+            if (gameState.battleState.isWild) {
+                showMessage("Got away safely!");
+                setTimeout(endBattle, 1000);
+            } else {
+                showMessage("Can't run from trainer battle!");
+                setTimeout(() => enemyTurn(), 1000);
+            }
+        }
+
+        function battleBag() {
+            showBag();
+        }
+
+        function enemyTurn() {
+            const state = gameState.battleState;
+            const enemyMove = "Attack";
+            const effectiveness = getTypeEffectiveness(state.enemy.type, state.player.type);
+            
+            const damage = Math.floor((state.enemy.attack / state.player.defense) * 10 * effectiveness);
+            state.player.currentHp = Math.max(0, state.player.currentHp - damage);
+
+            updateBattleUI();
+            showMessage(`${state.enemy.name} used ${enemyMove}!`);
+
+            setTimeout(() => {
+                if (effectiveness > 1) showMessage("It's super effective!");
+                else if (effectiveness < 1) showMessage("It's not very effective...");
+
+                if (state.player.currentHp <= 0) {
+                    loseBattle();
+                }
+            }, 1000);
+        }
+
+        function updateBattleUI() {
+            const state = gameState.battleState;
+            const hpBars = document.querySelectorAll('.hp-fill');
+            hpBars[0].style.width = `${(state.enemy.currentHp / state.enemy.hp) * 100}%`;
+            hpBars[1].style.width = `${(state.player.currentHp / state.player.hp) * 100}%`;
+        }
+
+        function showMessage(text) {
+            const msgBox = document.getElementById('battle-message');
+            if (msgBox) msgBox.textContent = text;
+        }
+
+        function winBattle() {
+            showMessage(`${gameState.battleState.enemy.name} fainted! You won!`);
+            setTimeout(() => {
+                if (!gameState.battleState.isWild) {
+                    // Trainer battle reward
+                    gameState.money += 500;
+                    showMessage(`You earned ¥500!`);
+                }
+                setTimeout(endBattle, 1500);
+            }, 1000);
+        }
+
+        function loseBattle() {
+            showMessage(`${gameState.battleState.player.name} fainted! You blacked out...`);
+            setTimeout(() => {
+                visitCenter();
+                endBattle();
+            }, 2000);
+        }
+
+        function endBattle() {
+            gameState.inBattle = false;
+            gameState.battleState = null;
+            showOverworld();
+        }
+
+        function challengeGym(gymNum) {
+            if (gymNum <= gymLeaders.length) {
+                const leader = gymLeaders[gymNum - 1];
+                const leadCreature = creatures.find(c => c.id === leader.team[0]);
+                startBattle(leadCreature, false);
+            } else if (gymNum === 6) {
+                const leadCreature = creatures.find(c => c.id === champion.team[0]);
+                startBattle(leadCreature, false);
+            }
+        }
+
+        function visitCenter() {
+            gameState.party.forEach(p => p.currentHp = p.hp);
+            alert("✨ Your creatures have been healed!");
+        }
+
+        function visitStore() {
+            const storeHTML = `
+                <div class="modal" style="display: block;">
+                    <h3>🏪 Creature Store</h3>
+                    <div class="modal-content">
+                        <p>Money: ¥${gameState.money}</p>
+                        <div class="item-list">
+                            ${Object.entries(items).map(([key, item]) => `
+                                <div class="item-entry">
+                                    <span>${item.name} - ¥${item.price}</span>
+                                    <button class="ui-btn" onclick="buyItem('${key}')">Buy</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="this.parentElement.parentElement.style.display='none'">Close</button>
+                </div>
+            `;
+            document.getElementById('game-content').innerHTML += storeHTML;
+        }
+
+        function buyItem(itemKey) {
+            const item = items[itemKey];
+            if (gameState.money >= item.price) {
+                gameState.money -= item.price;
+                if (!gameState.bag) gameState.bag = {};
+                gameState.bag[itemKey] = (gameState.bag[itemKey] || 0) + 1;
+                alert(`Bought ${item.name}!`);
+                visitStore(); // Refresh
+            } else {
+                alert("Not enough money!");
+            }
+        }
+
+        function showBag() {
+            if (!gameState.bag || Object.keys(gameState.bag).length === 0) {
+                alert("Your bag is empty!");
+                return;
+            }
+
+            const bagHTML = `
+                <div class="modal" style="display: block;">
+                    <h3>🎒 Bag</h3>
+                    <div class="modal-content">
+                        <div class="item-list">
+                            ${Object.entries(gameState.bag).map(([key, count]) => `
+                                <div class="item-entry">
+                                    <span>${items[key].name} x${count}</span>
+                                    <button class="ui-btn" onclick="useItem('${key}')">Use</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="this.parentElement.parentElement.style.display='none'">Close</button>
+                </div>
+            `;
+            document.getElementById('game-content').innerHTML += bagHTML;
+        }
+
+        function useItem(itemKey) {
+            const item = items[itemKey];
+            if (item.effect === 'heal' && gameState.party[0].currentHp < gameState.party[0].hp) {
+                gameState.party[0].currentHp = Math.min(gameState.party[0].hp, 
+                    gameState.party[0].currentHp + item.value);
+                gameState.bag[itemKey]--;
+                if (gameState.bag[itemKey] === 0) delete gameState.bag[itemKey];
+                alert(`Used ${item.name}! HP restored.`);
+            } else {
+                alert("Can't use this item now!");
+            }
+        }
+
+        function showParty() {
+            const partyHTML = `
+                <div class="modal" style="display: block;">
+                    <h3>👥 Your Party</h3>
+                    <div class="modal-content">
+                        ${gameState.party.map((c, i) => `
+                            <div class="item-entry">
+                                <div>
+                                    <strong>${c.name}</strong> Lv.${c.level}<br>
+                                    <span class="type-badge type-${c.type}">${c.type.toUpperCase()}</span>
+                                    HP: ${c.currentHp}/${c.hp}
+                                </div>
+                                <div>${c.emoji}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn-primary" onclick="this.parentElement.parentElement.style.display='none'">Close</button>
+                </div>
+            `;
+            document.getElementById('game-content').innerHTML += partyHTML;
+        }
+
+        function showMap() {
+            alert("🗺️ Current Location: Starter Town\nExplore to find gyms and wild creatures!");
+        }
+
+        // Initialize
+        initOS();
+    </script>
+</body>
+</html>
